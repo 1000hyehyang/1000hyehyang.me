@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SITE_LINKS } from "@/lib/config";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_ITEMS = [
@@ -50,14 +49,13 @@ export function SiteHeader() {
             );
           })}
 
-          <a
-            href={SITE_LINKS.blog}
-            target="_blank"
-            rel="noopener noreferrer"
+          <span
+            role="link"
+            aria-disabled="true"
             className={`${navItemClassName} text-muted-foreground`}
           >
             Blog
-          </a>
+          </span>
         </nav>
 
         <div className="ml-0.5 sm:ml-1">
