@@ -105,6 +105,8 @@ export const IT_CERTIFICATION_DATA: ResumeEntry[] = [
   {
     period: "2026.09.11",
     title: "정보처리기사",
+    issuer: "한국산업인력공단",
+    credentialNumber: "26202011220N",
     description: "",
     logo: "/icons/Q-Net.svg",
     logoAlt: "Q-Net 로고"
@@ -112,6 +114,8 @@ export const IT_CERTIFICATION_DATA: ResumeEntry[] = [
   {
     period: "2025.09.05",
     title: "ADsP",
+    issuer: "한국데이터산업진흥원",
+    credentialNumber: "ADsP-046014897",
     description: "",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/k-data.png",
     logoAlt: "K-data 로고"
@@ -119,6 +123,8 @@ export const IT_CERTIFICATION_DATA: ResumeEntry[] = [
   {
     period: "2025.06.27",
     title: "SQLD",
+    issuer: "한국데이터산업진흥원",
+    credentialNumber: "SQLD-057001593",
     description: "",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/k-data.png",
     logoAlt: "K-data 로고"
@@ -129,6 +135,8 @@ export const DESIGN_CERTIFICATION_DATA: ResumeEntry[] = [
   {
     period: "2025.08.18",
     title: "GTQ 1급",
+    issuer: "한국생산성본부",
+    credentialNumber: "GA10125107127191",
     description: "",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/ps.png",
     logoAlt: "GTQ 로고"
@@ -136,6 +144,8 @@ export const DESIGN_CERTIFICATION_DATA: ResumeEntry[] = [
   {
     period: "2025.06.20",
     title: "GTQ-i 1급",
+    issuer: "한국생산성본부",
+    credentialNumber: "GAL0125105120511",
     description: "",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/ai.png",
     logoAlt: "GTQ-i 로고"
@@ -146,6 +156,8 @@ export const ETC_CERTIFICATION_DATA: ResumeEntry[] = [
   {
     period: "2026.07.06",
     title: "상공회의소 한자 3급",
+    issuer: "대한상공회의소",
+    credentialNumber: "26-V9-001890",
     description: "",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/hanja.png",
     logoAlt: "상공회의소 로고"

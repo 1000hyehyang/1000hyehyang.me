@@ -192,6 +192,41 @@
 .content ul ul { list-style: circle; margin: 2px 0; }
 .content li { margin-bottom: 2px; }
 
+.body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  break-inside: avoid;
+}
+
+.body :is(th, td) { padding: 3px 0; text-align: left; }
+.body :is(th, td):last-child { text-align: right; }
+.body th { color: #555; }
+.body tr + tr, .body tbody { border-top: 1px solid #e5e5e5; }
+
+@media screen and (max-width: 640px) {
+  .body table:has(th:nth-child(4):last-child) {
+    display: block;
+
+    & thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        "title  date"
+        "issuer number";
+      gap: 2px 6px;
+      padding: 6px 0;
+    }
+    & td { padding: 0; }
+    & td:first-child { grid-area: title; }
+    & td:nth-child(2) { grid-area: issuer; color: #555; }
+    & td:nth-child(3) { grid-area: number; text-align: right; color: #555; }
+    & td:last-child { grid-area: date; }
+  }
+}
+
 .profileDetails > ul {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -24,6 +24,22 @@ function CredentialCard({ item }: { item: ResumeEntry }) {
           <p className="text-xs text-muted-foreground">{item.period}</p>
         </div>
       </div>
+      {(item.issuer || item.credentialNumber) && (
+        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 border-t border-border/70 pt-3 text-xs">
+          {item.issuer && (
+            <>
+              <dt className="text-muted-foreground">발급기관</dt>
+              <dd className="text-right">{item.issuer}</dd>
+            </>
+          )}
+          {item.credentialNumber && (
+            <>
+              <dt className="text-muted-foreground">자격번호</dt>
+              <dd className="select-all text-right tabular-nums">{item.credentialNumber}</dd>
+            </>
+          )}
+        </dl>
+      )}
       {item.description ? (
         <p className="mt-2 text-xs text-muted-foreground">{item.description}</p>
       ) : null}
@@ -38,7 +54,7 @@ export function CredentialGroup({
   return (
     <div>
       <h3 data-scroll-reveal className="mb-3 text-base font-semibold">{title}</h3>
-      <div className="grid grid-cols-1 gap-3 min-[320px]:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:gap-4 xl:grid-cols-3">
         {items.map((item) => (
           <CredentialCard key={`${item.title}-${item.period}`} item={item} />
         ))}
