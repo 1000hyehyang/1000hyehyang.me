@@ -8,9 +8,10 @@ export function ClickRipple() {
   useEffect(() => {
     const layer = layerRef.current;
     if (!layer) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || reducedMotion.matches) return;
 
       const ripple = document.createElement("span");
       ripple.className = "click-ripple";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CopyCodeButton } from "@/components/common/CopyCodeButton";
 import type { SanitizedMarkdownHtml } from "@/lib/markdown/types";
@@ -30,6 +30,8 @@ function findCodeCopyTargets(container: HTMLElement): CodeCopyTarget[] {
 /** The only UI boundary allowed to inject sanitized markdown. */
 export function MarkdownContent({ html, className = "markdown-body" }: MarkdownContentProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  // Replacing the HTML while portals mount would detach their target nodes.
+  const markup = useMemo(() => ({ __html: html }), [html]);
   const [copyTargets, setCopyTargets] = useState<CodeCopyTarget[]>([]);
 
   useLayoutEffect(() => {
@@ -42,7 +44,7 @@ export function MarkdownContent({ html, className = "markdown-body" }: MarkdownC
       <div
         ref={containerRef}
         className={className}
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={markup}
       />
       {copyTargets.map(({ mountPoint, code }, index) =>
         createPortal(

@@ -1,8 +1,9 @@
-const DEFAULT_SITE_URL = "https://www.1000hyehyang.me";
+export const DEFAULT_SITE_URL = "https://www.1000hyehyang.me";
+export const IMAGE_HOST = "eaalkymxyfskjojh.public.blob.vercel-storage.com";
 const DEFAULT_SITE_NAME = "1000hyehyang.me";
 
 export const SITE_CONFIG = {
-  url: process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL,
+  url: (process.env.NEXT_PUBLIC_SITE_URL?.trim() || DEFAULT_SITE_URL).replace(/\/+$/, ""),
   name: process.env.NEXT_PUBLIC_SITE_NAME || DEFAULT_SITE_NAME,
   title: "1000hyehyang",
   authorName: "여채현",
@@ -19,7 +20,6 @@ export const SITE_CONFIG = {
 } as const;
 
 export const SITE_LINKS = {
-  blog: "https://blog.1000hyehyang.me",
   github: "https://github.com/1000hyehyang",
   linkedin: "https://www.linkedin.com/in/1000hyehyang",
   instagram: "https://www.instagram.com/thousandhyehyang",

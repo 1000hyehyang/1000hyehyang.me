@@ -44,8 +44,12 @@ export const metadata: Metadata = {
 
 export default function PortfolioListPage() {
   const allProjects = getAllPortfolio();
-  const pinnedProjects = allProjects.filter((project) => project.pinned);
-  const projects = allProjects.filter((project) => !project.pinned);
+  // Keep résumé details, external URLs and contributions on the server.
+  const cards = allProjects.map(({ slug, category, discipline, title, period, summary, tech, images, pinned }) => ({
+    slug, category, discipline, title, period, summary, tech, images, pinned,
+  }));
+  const pinnedProjects = cards.filter((project) => project.pinned);
+  const projects = cards.filter((project) => !project.pinned);
   const archiveStats: Record<PortfolioFilter, number> = {
     total: allProjects.length,
     dev: allProjects.filter((project) => isPortfolioInFilter(project, "dev"))

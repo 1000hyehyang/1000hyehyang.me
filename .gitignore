@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/.cv-test-*/
 
 # next.js
 /.next/

@@ -1,13 +1,14 @@
 import type { NextConfig } from "next";
 
-const canonicalOrigin = "https://www.1000hyehyang.me";
+import { DEFAULT_SITE_URL, IMAGE_HOST } from "./src/lib/config";
 
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "eaalkymxyfskjojh.public.blob.vercel-storage.com",
+        hostname: IMAGE_HOST,
+        port: "",
         pathname: "/**",
       },
     ],
@@ -22,7 +23,7 @@ const nextConfig: NextConfig = {
             value: "1000hyehyang.me",
           },
         ],
-        destination: `${canonicalOrigin}/:path*`,
+        destination: `${DEFAULT_SITE_URL}/:path*`,
         permanent: true,
       },
     ];

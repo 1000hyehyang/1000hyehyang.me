@@ -1,99 +1,22 @@
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { createHmac, randomInt } from "node:crypto";
+import { once } from "node:events";
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import path from "node:path";
+import { createInterface } from "node:readline";
 import test from "node:test";
-import { runInNewContext } from "node:vm";
-import nextEnv from "@next/env";
-import ts from "typescript";
+import { chromium } from "playwright";
 import { verifyCvPassword } from "../../lib/cv-auth.ts";
 
-nextEnv.loadEnvConfig(process.cwd(), true);
-const origin = process.env.TEST_ORIGIN ?? "http://localhost:3000";
-const password = process.env.CV_PASSWORD;
+const password = String(randomInt(100000, 1000000));
 const nodeEnv = process.env.NODE_ENV;
 
-test("sixth digit submits once, failed attempts reset, and a correct retry opens CV", async () => {
-  const require = createRequire(import.meta.url);
-  const states = [];
-  let cursor = 0;
-  const attempts = [];
-  let finishAttempt;
-  let submission;
-  const exports = {};
-  const source = await readFile("src/app/cv/CvAccess.tsx", "utf8");
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS },
-  });
-  runInNewContext(outputText, {
-    exports,
-    require: (name) => {
-      if (name === "react") return {
-        useEffect: () => {},
-        useState: (initial) => {
-          const index = cursor++;
-          if (!(index in states)) states[index] = initial;
-          return [states[index], (value) => { states[index] = value; }];
-        },
-        useRef: (initial) => {
-          const index = cursor++;
-          if (!(index in states)) states[index] = { current: initial };
-          return states[index];
-        },
-      };
-      if (name === "./actions") return { unlockCv: (value) => {
-        attempts.push(value);
-        return new Promise((resolve) => { finishAttempt = resolve; });
-      } };
-      if (name === "./cv.module.css") return { default: {} };
-      if (name === "./PrintButton") return { PrintButton: () => null };
-      if (name === "@/components/markdown/MarkdownContent") return { MarkdownContent: () => null };
-      if (name === "react/jsx-runtime") return require(name);
-      return {};
-    },
-  });
-  const elements = (node) => [node, ...[].concat(node?.props?.children ?? []).flatMap(elements)];
-  const render = () => { cursor = 0; return elements(exports.CvAccess()); };
-  const input = () => render().find((node) => node?.type === "input");
-  const dots = () => render().filter((node) => node?.type === "span");
-  const change = (value) => {
-    const target = { value, form: { requestSubmit: () => {
-      const data = new FormData();
-      data.set("password", target.value);
-      submission = render().find((node) => node?.type === "form").props.action(data);
-    } } };
-    input().props.onChange({ currentTarget: target });
-  };
-  assert.equal(input().props.autoFocus, true);
-  assert.equal(dots().length, 6);
-  for (const [typed, expected] of [["1", "1"], ["123", "123"], ["12", "12"], ["12a34", "1234"], ["", ""], ["12345", "12345"]]) {
-    change(typed);
-    assert.equal(input().props.value, expected);
-    assert.deepEqual(dots().map((dot) => dot.props["data-filled"]), Array.from({ length: 6 }, (_, i) => i < expected.length));
-  }
-  assert.equal(attempts.length, 0);
-  change("123456");
-  assert.deepEqual(attempts, ["123456"]);
-  assert.equal(input().props.readOnly, true);
-  assert.ok(dots().every((dot) => dot.props["data-filled"]));
-  await render().find((node) => node?.type === "form").props.action(new FormData());
-  assert.equal(attempts.length, 1, "Enter or another submit must not duplicate the pending request");
-  finishAttempt(null);
-  await submission;
-  assert.equal(input().props.value, "");
-  assert.equal(input().props.readOnly, false);
-  assert.ok(dots().every((dot) => !dot.props["data-filled"]));
-  assert.ok(render().some((node) => node?.props?.role === "alert"));
-  change("6543217");
-  assert.deepEqual(attempts, ["123456", "654321"]);
-  finishAttempt({ profileHtml: "profile", bodyHtml: "body", photo: "photo" });
-  await submission;
-  assert.ok(render().some((node) => node?.type === "article"));
-  assert.equal(input(), undefined);
-});
-
 test("password validation fails closed", () => {
+  const previousPassword = process.env.CV_PASSWORD;
   try {
+    process.env.NODE_ENV = "test";
     delete process.env.CV_PASSWORD;
     assert.equal(verifyCvPassword("anything"), false);
     process.env.CV_PASSWORD = "short";
@@ -113,72 +36,194 @@ test("password validation fails closed", () => {
   } finally {
     if (nodeEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = nodeEnv;
-    if (password === undefined) delete process.env.CV_PASSWORD;
-    else process.env.CV_PASSWORD = password;
+    if (previousPassword === undefined) delete process.env.CV_PASSWORD;
+    else process.env.CV_PASSWORD = previousPassword;
   }
 });
 
-// Run npm run dev, then npm run test:cv. Never print credentials or action responses.
-test("every CV visit requires a password, including visits with an old valid session", async () => {
-  assert.ok(password && /^[0-9]{6}$/.test(password), "Set a six-digit CV_PASSWORD in .env.local.");
-  const expires = String(Date.now() + 8 * 60 * 60 * 1000);
-  const signature = createHmac("sha256", password).update(`cv-session:${expires}`).digest("hex");
-  const legacyCookie = `cv-session=${expires}.${signature}`;
-
-  async function assertLocked() {
-    for (const url of ["/cv", "/cv?_rsc=private-check"]) {
-      for (const headers of [{}, { Cookie: legacyCookie }, { RSC: "1", Cookie: legacyCookie, "x-middleware-subrequest": "middleware:middleware:middleware:middleware:middleware" }]) {
-        const response = await fetch(origin + url, { headers });
-        assert.equal(response.status, 200);
-        assert.match(response.headers.get("cache-control"), /no-store/);
-        assert.equal(response.headers.get("www-authenticate"), null);
-        const content = await response.text();
-        assert.ok(!/YEO CHAE HYEON|ducogus12|data:image\/jpeg;base64/.test(content), "GET must never return CV content");
-      }
+// The child gets only public source files and synthetic CV data. Do not load .env.local.
+async function startFixture(t, photo) {
+  const dir = await mkdtemp(path.join(process.cwd(), ".cv-test-"));
+  let server;
+  t.after(async () => {
+    if (server && server.exitCode === null && server.signalCode === null) {
+      const stopped = once(server, "close");
+      server.kill();
+      await stopped;
     }
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 });
+  });
+  for (const file of ["src", "tsconfig.json", "next.config.ts", "postcss.config.mjs", "package.json"]) {
+    await cp(file, path.join(dir, file), { recursive: true });
   }
 
-  await assertLocked();
-  const loginHtml = await (await fetch(origin + "/cv")).text();
-  assert.match(loginHtml, /type="password"/);
-  assert.match(loginHtml, /inputMode="numeric"/);
-  assert.match(loginHtml, /minLength="6"/);
-  assert.match(loginHtml, /maxLength="6"/);
-  const manifest = JSON.parse(await readFile(".next/server/server-reference-manifest.json", "utf8"));
-  const actionId = Object.entries(manifest.node).find(([, action]) => action.exportedName === "unlockCv")?.[0];
-  assert.ok(actionId, "CV password server action is compiled");
-  const submit = (value, requestOrigin = origin) => fetch(origin + "/cv", {
-    method: "POST",
-    headers: { Origin: requestOrigin, "Next-Action": actionId, "Content-Type": "application/json", Cookie: legacyCookie },
-    body: JSON.stringify([value]),
-    redirect: "manual",
+  const cv = path.join(dir, "private/cv");
+  await mkdir(cv, { recursive: true });
+  await writeFile(path.join(cv, "profile.jpg"), photo);
+  await writeFile(path.join(cv, "resume.md"), [
+    "# Private fixture", "## Projects",
+    "[Alpha](/projects/project/alpha)", "[Beta](/projects/project/beta)",
+    "", "```js", "const fixture = 42;", "```",
+  ].join("\n"));
+
+  for (const slug of ["with-criteria", "without-criteria"]) {
+    const data = {
+      title: slug, slug, pinned: true, period: "2025.01.01", tech: ["TS"],
+      resume: {
+        title: slug, context: "Demo", team: "Team", service: "Demo",
+        logo: "/sample.svg", tech: ["TS"], highlights: ["Demo"],
+        infrastructureCriteria: slug === "with-criteria" ? "Fixture capacity" : undefined,
+      },
+    };
+    await writeFile(path.join(dir, "src/content/portfolio/project", slug + ".mdx"),
+      `---\n${JSON.stringify(data)}\n---\nDemo`);
+  }
+
+  const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
+  server = spawn(process.execPath, [next, "dev", "--turbopack", "-H", "127.0.0.1", "-p", "0"], {
+    cwd: dir, windowsHide: true, stdio: ["ignore", "pipe", "ignore"],
+    env: { ...process.env, NODE_ENV: "development", CV_PASSWORD: password, NEXT_TELEMETRY_DISABLED: "1" },
+  });
+  const lines = createInterface({ input: server.stdout });
+  const timer = setTimeout(() => server.kill(), 60000);
+  try {
+    for await (const line of lines) {
+      const origin = line.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
+      if (origin) return origin;
+    }
+    throw new Error("Local Next.js fixture failed to start");
+  } finally {
+    clearTimeout(timer);
+    server.stdout.resume();
+  }
+}
+
+test("private CV access and optional project fields in an isolated development server", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const photo = await page.screenshot({ type: "jpeg", clip: { x: 0, y: 0, width: 2, height: 2 } });
+  const origin = await startFixture(t, photo);
+  await page.route("**/*", (route) =>
+    new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  const local = (url, options) => fetch(origin + url, { ...options, redirect: "manual" });
+
+  await t.test("optional criteria appear only on the project that provides them", async () => {
+    const html = await (await local("/")).text();
+    const articles = html.match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? [];
+    const find = (slug) => articles.find((article) => article.includes(`aria-label="${slug}"`));
+    assert.ok(find("with-criteria")?.includes("인프라 설계 기준"));
+    assert.ok(find("with-criteria")?.includes("Fixture capacity"));
+    assert.ok(find("without-criteria"));
+    assert.doesNotMatch(find("without-criteria"), /인프라 설계 기준|Fixture capacity/);
   });
 
-  for (const value of ["incorrect", null, { password }, ""]) {
-    const response = await submit(value);
+  await t.test("every visit requires a password, even with a legacy cookie", async () => {
+    const expires = String(Date.now() + 8 * 60 * 60 * 1000);
+    const signature = createHmac("sha256", password).update(`cv-session:${expires}`).digest("hex");
+    const legacyCookie = `cv-session=${expires}.${signature}`;
+
+    async function assertLocked() {
+      for (const url of ["/cv", "/cv?_rsc=private-check"]) {
+        for (const headers of [{}, { Cookie: legacyCookie }, { RSC: "1", Cookie: legacyCookie, "x-middleware-subrequest": "middleware:middleware:middleware:middleware:middleware" }]) {
+          const response = await local(url, { headers });
+          assert.equal(response.status, 200);
+          assert.match(response.headers.get("cache-control"), /no-store/);
+          assert.equal(response.headers.get("www-authenticate"), null);
+          const content = await response.text();
+          assert.ok(!/Private fixture|data:image\/jpeg;base64/.test(content), "GET must never return CV content");
+        }
+      }
+    }
+
+    await assertLocked();
+    const loginHtml = await (await local("/cv")).text();
+    assert.match(loginHtml, /type="password"/);
+    assert.match(loginHtml, /inputMode="numeric"/);
+    assert.match(loginHtml, /minLength="6"/);
+    assert.match(loginHtml, /maxLength="6"/);
+    await page.goto(origin + "/cv");
+    await page.locator("header button[aria-pressed]").first().waitFor();
+    const input = page.locator('input[type="password"]');
+    const dots = page.locator("[data-filled=true]");
+    assert.equal(await input.evaluate((node) => node.autofocus), true);
+    assert.equal(await page.locator("[data-filled]").count(), 6);
+    for (const [typed, expected] of [["1", "1"], ["123", "123"], ["12", "12"], ["12a34", "1234"], ["", ""], ["12345", "12345"]]) {
+      await input.fill(typed);
+      assert.equal(await input.inputValue(), expected);
+      assert.equal(await dots.count(), expected.length);
+    }
+
+    // Pause the first submission so the pending and duplicate-submit states are observable.
+    let submissions = 0;
+    let release;
+    const pending = new Promise((resolve) => { release = resolve; });
+    await page.route(origin + "/cv", async (route) => {
+      if (route.request().method() === "POST") {
+        submissions++;
+        await pending;
+      }
+      await route.continue();
+    });
+    const nextRequest = page.waitForRequest((req) => req.method() === "POST" && !!req.headers()["next-action"]);
+    await input.fill(password === "111111" ? "222222" : "111111");
+    const request = await nextRequest;
+    try {
+      await page.locator("#cv-password[readonly]").waitFor({ timeout: 3000 });
+      assert.equal(await input.isEditable(), false);
+      assert.equal(await dots.count(), 6);
+      await input.press("Enter");
+    } finally {
+      release();
+    }
+    await page.locator("#cv-login-error").waitFor();
+    assert.equal(submissions, 1);
+    assert.equal(await input.inputValue(), "");
+    assert.equal(await input.isEditable(), true);
+    assert.equal(await dots.count(), 0);
+    const actionId = request.headers()["next-action"];
+    const submit = (value, requestOrigin = origin) => local("/cv", {
+      method: "POST",
+      headers: { Origin: requestOrigin, "Next-Action": actionId, "Content-Type": "application/json", Cookie: legacyCookie },
+      body: JSON.stringify([value]),
+      redirect: "manual",
+    });
+
+    for (const value of ["incorrect", null, { password }, ""]) {
+      const response = await submit(value);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("set-cookie"), null);
+      const content = await response.text();
+      assert.ok(!content.includes("Private fixture"), "Even an old valid cookie cannot bypass password validation");
+    }
+    const crossOrigin = await submit(password, "https://untrusted.example");
+    assert.ok(crossOrigin.status >= 400);
+    assert.equal(crossOrigin.headers.get("set-cookie"), null);
+
+    const response = await submit(password);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("set-cookie"), null);
+    assert.match(response.headers.get("cache-control"), /no-store/);
     const content = await response.text();
-    assert.ok(!content.includes("YEO CHAE HYEON"), "Even an old valid cookie cannot bypass password validation");
-  }
-  const crossOrigin = await submit(password, "https://untrusted.example");
-  assert.ok(crossOrigin.status >= 400);
-  assert.equal(crossOrigin.headers.get("set-cookie"), null);
+    assert.ok(content.includes("Private fixture"));
+    assert.ok(content.includes("data:image/jpeg;base64," + photo.toString("base64")));
+    await input.fill(password);
+    const links = page.locator("article a");
+    await links.first().waitFor();
+    assert.deepEqual(await links.evaluateAll((items) => items.map((a) => a.pathname).sort()),
+      ["/projects/project/alpha", "/projects/project/beta"]);
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async (text) => { window.copied = text; };
+    });
+    await page.getByRole("button", { name: "코드 복사" }).click();
+    await page.getByRole("button", { name: "복사됨!" }).waitFor();
+    assert.equal(await page.evaluate(() => window.copied.trim()), "const fixture = 42;");
+    await page.reload();
+    await input.waitFor();
+    await assertLocked();
 
-  const response = await submit(password);
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("set-cookie"), null);
-  assert.match(response.headers.get("cache-control"), /no-store/);
-  const content = await response.text();
-  assert.ok(content.includes("YEO CHAE HYEON"), "A correct password returns the CV");
-  assert.ok(content.includes("data:image/jpeg;base64,"), "Portrait is embedded in the same authenticated response");
-  const photo = await readFile("private/cv/profile.jpg");
-  assert.ok(content.includes(photo.toString("base64")), "Embedded portrait matches the private CV image");
-  const projects = [...content.matchAll(/\/projects\/project\/([^"/]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(projects, ["udidura", "real-match"]);
-  await assertLocked();
-
-  for (const url of ["/cv/photo", "/cv.md", "/cv-photo.jpg", "/private/cv/resume.md", "/private/cv/profile.jpg"]) {
-    assert.equal((await fetch(origin + url, { headers: { Cookie: legacyCookie } })).status, 404, url);
-  }
+    for (const url of ["/cv/photo", "/cv.md", "/cv-photo.jpg", "/private/cv/resume.md", "/private/cv/profile.jpg"]) {
+      assert.equal((await local(url, { headers: { Cookie: legacyCookie } })).status, 404, url);
+    }
+  });
 });

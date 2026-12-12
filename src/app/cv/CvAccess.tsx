@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MarkdownContent } from "@/components/markdown/MarkdownContent";
 import { unlockCv } from "./actions";
 import { PrintButton } from "./PrintButton";
@@ -21,8 +21,10 @@ export function CvAccess() {
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
-  async function submit(formData: FormData) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (submitting.current) return;
+    const formData = new FormData(event.currentTarget);
     submitting.current = true;
     setPending(true);
     try {
@@ -58,7 +60,7 @@ export function CvAccess() {
     <section className={styles.login} aria-labelledby="cv-login-title">
       <h1 id="cv-login-title">서류 열람 비밀번호 확인</h1>
       <p id="cv-login-hint" className={styles.loginHint}>6자리 비밀번호를 {invalid ? "다시 한 번 " : ""}입력해 주세요.</p>
-      <form action={submit} className={styles.loginForm}>
+      <form method="post" onSubmit={submit} className={styles.loginForm}>
         <label htmlFor="cv-password" className="sr-only">비밀번호</label>
         <div className={styles.passwordField}>
           <input id="cv-password" name="password" type="password" autoComplete="current-password" required minLength={6} maxLength={6}

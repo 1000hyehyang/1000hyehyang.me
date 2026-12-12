@@ -168,7 +168,7 @@ export default async function PortfolioDetailPage({
         dangerouslySetInnerHTML={{ __html: projectStructuredData }}
       />
       <PortfolioDetail
-        frontmatter={item.frontmatter}
+        frontmatter={{ ...item.frontmatter, resume: undefined }}
         infoContent={
           infoHtml ? <MarkdownContent html={infoHtml} /> : undefined
         }

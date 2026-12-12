@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   creator: SITE_CONFIG.authorName,
   publisher: SITE_CONFIG.authorName,
   category: "technology",
-  referrer: "origin-when-cross-origin",
+  referrer: "strict-origin-when-cross-origin",
   formatDetection: {
     email: false,
     address: false,

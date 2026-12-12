@@ -245,23 +245,19 @@ export function PortfolioDetail({
                       role="tab"
                       id={`project-${tab}-tab`}
                       aria-selected={isActive}
-                      aria-controls={`project-${tab}-panel`}
+                      aria-controls="project-content-panel"
                       tabIndex={isActive ? 0 : -1}
                       onClick={() => setActiveTab(tab)}
                       onKeyDown={(event) => {
-                        if (
-                          event.key === "ArrowLeft" ||
-                          event.key === "ArrowRight"
-                        ) {
-                          event.preventDefault();
-                          const nextTab = tab === "core" ? "info" : "core";
-                          setActiveTab(nextTab);
-                          event.currentTarget.parentElement
-                            ?.querySelector<HTMLButtonElement>(
-                              `#project-${nextTab}-tab`,
-                            )
-                            ?.focus();
-                        }
+                        let nextTab: PortfolioTab;
+                        if (event.key === "Home") nextTab = "core";
+                        else if (event.key === "End") nextTab = "info";
+                        else if (event.key === "ArrowLeft" || event.key === "ArrowRight")
+                          nextTab = tab === "core" ? "info" : "core";
+                        else return;
+                        event.preventDefault();
+                        setActiveTab(nextTab);
+                        document.getElementById(`project-${nextTab}-tab`)?.focus();
                       }}
                       className={`relative -mb-px cursor-pointer px-1 pb-3 font-sans text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                         isActive
@@ -294,7 +290,7 @@ export function PortfolioDetail({
 
               <motion.div
                 key={activeTab}
-                id={`project-${activeTab}-panel`}
+                id="project-content-panel"
                 role="tabpanel"
                 aria-labelledby={`project-${activeTab}-tab`}
                 tabIndex={0}

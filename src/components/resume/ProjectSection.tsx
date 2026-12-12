@@ -95,7 +95,13 @@ export function ProjectSection({ projects }: ProjectSectionProps) {
   return (
     <ResumeSection id="projects" title="Projects.">
       <ProjectCarousel
-        projects={projects}
+        projects={projects.map(({ slug, category, title, period, images, resume, summary, myRole }) => ({
+          slug, category, title, period,
+          thumbnail: images?.[0],
+          heading: resume?.title ?? title,
+          description: resume?.service ?? summary,
+          role: myRole?.title,
+        }))}
         details={Object.fromEntries(
           projects.map((project) => [
             project.slug,

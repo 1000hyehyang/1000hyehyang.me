@@ -238,6 +238,7 @@ export function PinnedProjectsCarousel({
         <div
           data-page-scroll-reveal
           className="mt-5 flex items-center justify-center"
+          role="group"
           aria-label="대표 프로젝트 선택"
         >
           {projects.map((project, projectIndex) => (

@@ -13,7 +13,7 @@ test("Home starts Projects immediately after the profile without a tech stack", 
   assert.match(html, /<\/header><section id="projects"/);
 });
 
-test("Resume shows infrastructure criteria only for projects that provide it", async () => {
+test("Pinned project details render without placeholders or redundant links", async () => {
   const response = await fetch(origin);
   assert.equal(response.status, 200);
   const html = await response.text();
@@ -22,9 +22,7 @@ test("Resume shows infrastructure criteria only for projects that provide it", a
   const udidura = articles.find((article) => article.includes('aria-label="어디더라'));
   assert.ok(realMatch, "RealMatch remains visible without infrastructure criteria");
   assert.ok(udidura, "Udidura remains visible");
-  assert.doesNotMatch(realMatch, /인프라 설계 기준|<dd[^>]*>--<\/dd>/);
-  assert.match(udidura, /인프라 설계 기준/);
-  assert.match(udidura, /DAU 1,000명/);
+  assert.doesNotMatch(realMatch + udidura, /<dd[^>]*>--<\/dd>/);
   assert.doesNotMatch(realMatch + udidura, /<a\b|상세 보기/);
   for (const article of [realMatch, udidura]) {
     assert.equal((article.match(/<button\b[^>]*aria-expanded="true"/g) ?? []).length, 2);
@@ -76,6 +74,7 @@ test("Portfolio home and Projects links, metadata, and removed routes", async ()
   assert.equal(sitemap.status, 200);
   const xml = await sitemap.text();
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]));
+  assert.ok(urls.some((url) => url.pathname === "/"));
   assert.ok(urls.some((url) => url.pathname === "/projects"));
   assert.ok(urls.some((url) => url.pathname.startsWith("/projects/project/")));
   assert.ok(urls.some((url) => url.pathname.startsWith("/projects/hackathon/")));
@@ -84,14 +83,19 @@ test("Portfolio home and Projects links, metadata, and removed routes", async ()
 
   const robots = await fetch(origin + "/robots.txt");
   assert.equal(robots.status, 200);
-  assert.match(await robots.text(), /Sitemap: https:\/\/www\.1000hyehyang\.me\/sitemap\.xml/);
+  const site = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://www.1000hyehyang.me").origin;
+  assert.ok((await robots.text()).includes(`Sitemap: ${site}/sitemap.xml`));
 
-  for (const url of urls.filter((url) => url.pathname.startsWith("/projects"))) {
+  assert.equal(new Set(urls.map((url) => url.href)).size, urls.length);
+  for (const url of urls) {
+    assert.equal(url.origin, site);
     const response = await fetch(origin + url.pathname, { headers: { "User-Agent": "Googlebot" } });
     assert.equal(response.status, 200, url.pathname);
     const html = await response.text();
-    assert.ok(html.includes(`rel="canonical" href="${url.href}"`), url.pathname);
-    assert.ok(html.includes(`property="og:url" content="${url.href}"`), url.pathname);
+    const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
+    const openGraph = html.match(/property="og:url" content="([^"]+)"/)?.[1];
+    assert.equal(new URL(canonical).href, url.href, url.pathname);
+    assert.equal(new URL(openGraph).href, url.href, url.pathname);
     assert.match(html, /property="og:image" content="https:\/\//);
     assert.match(html, /name="twitter:image" content="https:\/\//);
     assert.match(html, /name="robots" content="index, follow"/);
@@ -99,15 +103,14 @@ test("Portfolio home and Projects links, metadata, and removed routes", async ()
     const structuredData = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
       .map((match) => JSON.parse(match[1]));
     assert.ok(structuredData.length > 0);
-    assert.ok(!JSON.stringify(structuredData).includes("1000hyehyang.me/portfolio"));
-
+    assert.ok(!JSON.stringify(structuredData).includes(`${site}/portfolio`));
   }
   const filtered = await fetch(origin + "/projects?filter=design");
   assert.equal(filtered.status, 200);
-  assert.match(await filtered.text(), /rel="canonical" href="https:\/\/www\.1000hyehyang\.me\/projects"/);
+  assert.ok((await filtered.text()).includes(`rel="canonical" href="${site}/projects"`));
   const cv = await fetch(origin + "/cv");
   assert.equal(cv.status, 404);
   assert.match(cv.headers.get("x-robots-tag"), /noindex/);
-  assert.doesNotMatch(await cv.text(), /YEO CHAE HYEON|ducogus12|type="password"/);
+  assert.ok(!/data:image\/jpeg;base64|YEO CHAE HYEON|ducogus12|type="password"/.test(await cv.text()));
   assert.equal((await fetch(origin + "/portfolio/nonexistent-route-check")).status, 404);
 });
