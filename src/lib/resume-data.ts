@@ -2,7 +2,7 @@ import type { ResumeEntry } from "@/types";
 
 export const EDUCATION_DATA: ResumeEntry[] = [
   {
-    period: "2022.03.02 - 2027.02.19 (졸업 예정)",
+    period: "2022.03.02 - 2027.02.19",
     title: "한국외국어대학교 서울캠퍼스",
     description: "EICC(영어통번역학과) & AI융합전공(Software&AI)",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/college.png",
@@ -10,7 +10,7 @@ export const EDUCATION_DATA: ResumeEntry[] = [
     url: "https://www.hufs.ac.kr/hufs/index.do",
     activities: [
       "GPA 4.06",
-      "Coding Zone 조교 (2023.09.01 - 2023.12.21)"
+      "2023 Fall Semester Teaching Assistant, Coding Zone (2023.09.01 - 2023.12.21)"
     ]
   },
   {
