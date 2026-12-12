@@ -9,14 +9,43 @@ test("portfolio navigation and keyboard interaction", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
 
+  async function openPage(context, options) {
+    const page = await browser.newPage({ baseURL: origin.origin, ...options });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.name));
+    await page.route("https://www.googletagmanager.com/**", (route) => route.abort());
+    context.after(async () => {
+      await page.close();
+      assert.deepEqual(errors, []);
+    });
+    return page;
+  }
+
+  await t.test("saved theme survives reload and client-side navigation", async (context) => {
+    const page = await openPage(context, { colorScheme: "light" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "다크 모드로 전환" }).click();
+    const lightToggle = page.getByRole("button", { name: "라이트 모드로 전환" });
+    await lightToggle.waitFor();
+    await page.waitForFunction(() => !document.documentElement.classList.contains("theme-circle-transition"));
+
+    await page.reload();
+    await lightToggle.waitFor();
+    await page.getByRole("link", { name: "Projects", exact: true }).click();
+    await page.waitForURL("**/projects");
+    await page.locator('main a[href="/projects/project/udidura"]').first().click();
+    await page.getByRole("tab", { name: "INFO" }).click();
+    await page.getByRole("link", { name: "Archive" }).click();
+    await page.waitForURL("**/projects");
+    await lightToggle.waitFor();
+    assert.equal(await page.locator("html.dark").count(), 1);
+  });
+
   for (const width of [390, 1440]) {
-    await t.test(`${width}px`, async () => {
-      const page = await browser.newPage({
-        baseURL: origin.origin, viewport: { width, height: 900 }, reducedMotion: "reduce",
+    await t.test(`${width}px`, async (context) => {
+      const page = await openPage(context, {
+        viewport: { width, height: 900 }, reducedMotion: "reduce",
       });
-      const errors = [];
-      page.on("pageerror", (error) => errors.push(error.name));
-      await page.route("https://www.googletagmanager.com/**", (route) => route.abort());
       const visit = async (path) => {
         await page.goto(path, { waitUntil: "domcontentloaded" });
         await page.locator("header button[aria-pressed]").first().waitFor();
@@ -67,8 +96,6 @@ test("portfolio navigation and keyboard interaction", async (t) => {
       }
       await page.goBack();
       await page.locator('button[aria-pressed=true]').filter({ hasText: /^dev$/ }).waitFor();
-      assert.deepEqual(errors, []);
-      await page.close();
     });
   }
 });

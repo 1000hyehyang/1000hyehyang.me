@@ -11,7 +11,7 @@ export function ResumeHero() {
           width={96}
           height={96}
           sizes="(max-width: 639px) 80px, 96px"
-          priority
+          preload
           className="size-20 shrink-0 rounded-2xl object-cover sm:size-24"
         />
         <div className="min-w-0">

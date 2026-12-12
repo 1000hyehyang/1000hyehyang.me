@@ -1,8 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ThemeToggle } from "./ThemeToggle";
+
+// The saved theme and system preference are only available in the browser.
+const ThemeToggle = dynamic(() => import("./ThemeToggle").then((mod) => mod.ThemeToggle), {
+  ssr: false,
+  loading: () => <span aria-hidden="true" className="inline-block size-11" />,
+});
 
 const NAV_ITEMS = [
   { href: "/", label: "Portfolio" },

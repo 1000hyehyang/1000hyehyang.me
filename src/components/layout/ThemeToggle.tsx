@@ -6,15 +6,10 @@ import { AnimatedThemeIcon } from "./AnimatedThemeIcon";
 export function ThemeToggle() {
   const {
     isDark,
-    isMounted,
     isTransitioning,
     shouldReduceMotion,
     toggleTheme,
   } = useThemeCircleTransition();
-
-  if (!isMounted) {
-    return <span aria-hidden="true" className="inline-block size-11" />;
-  }
 
   return (
     <button

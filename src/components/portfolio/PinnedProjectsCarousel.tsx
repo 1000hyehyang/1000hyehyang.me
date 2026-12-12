@@ -154,7 +154,7 @@ export function PinnedProjectsCarousel({
                 alt={`${project.title} 썸네일`}
                 draggable={false}
                 fill
-                priority={projectIndex === 0}
+                preload={projectIndex === 0}
                 sizes="(max-width: 639px) 80vw, (max-width: 1023px) 60vw, 540px"
                 className="object-cover"
               />

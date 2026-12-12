@@ -16,12 +16,9 @@ export function useThemeCircleTransition() {
   const { resolvedTheme, setTheme } = useTheme();
   const shouldReduceMotion = Boolean(useReducedMotion());
   const transitionInProgressRef = useRef(false);
-  const [isMounted, setIsMounted] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
   useEffect(() => {
-    setIsMounted(true);
-
     return () => {
       document.documentElement.classList.remove(TRANSITION_CLASS_NAME);
     };
@@ -66,7 +63,6 @@ export function useThemeCircleTransition() {
 
   return {
     isDark,
-    isMounted,
     isTransitioning,
     shouldReduceMotion,
     toggleTheme,

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cvPrivateHeaders } from "@/lib/cv-auth";
 
-export function middleware() {
+export function proxy() {
   const response = NextResponse.next();
   for (const [name, value] of Object.entries(cvPrivateHeaders)) {
     response.headers.set(name, value);
@@ -11,5 +11,4 @@ export function middleware() {
 
 export const config = {
   matcher: ["/cv/:path*"],
-  runtime: "nodejs",
 };

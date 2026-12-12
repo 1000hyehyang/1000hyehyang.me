@@ -80,7 +80,7 @@ async function startFixture(t, photo) {
   }
 
   const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
-  server = spawn(process.execPath, [next, "dev", "--turbopack", "-H", "127.0.0.1", "-p", "0"], {
+  server = spawn(process.execPath, [next, "dev", "-H", "127.0.0.1", "-p", "0"], {
     cwd: dir, windowsHide: true, stdio: ["ignore", "pipe", "ignore"],
     env: { ...process.env, NODE_ENV: "development", CV_PASSWORD: password, NEXT_TELEMETRY_DISABLED: "1" },
   });
@@ -123,16 +123,36 @@ test("private CV access and optional project fields in an isolated development s
     const signature = createHmac("sha256", password).update(`cv-session:${expires}`).digest("hex");
     const legacyCookie = `cv-session=${expires}.${signature}`;
 
+    async function assertLockedResponse(response) {
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get("cache-control"), /no-store/);
+      assert.match(response.headers.get("x-robots-tag"), /noindex/);
+      assert.equal(response.headers.get("www-authenticate"), null);
+      const content = await response.text();
+      assert.ok(!/Private fixture|data:image\/jpeg;base64/.test(content), "GET must never return CV content");
+    }
+
     async function assertLocked() {
+      const headers = {
+        RSC: "1",
+        Cookie: legacyCookie,
+        "x-middleware-subrequest": "middleware:middleware:middleware:middleware:middleware",
+      };
       for (const url of ["/cv", "/cv?_rsc=private-check"]) {
-        for (const headers of [{}, { Cookie: legacyCookie }, { RSC: "1", Cookie: legacyCookie, "x-middleware-subrequest": "middleware:middleware:middleware:middleware:middleware" }]) {
-          const response = await local(url, { headers });
-          assert.equal(response.status, 200);
-          assert.match(response.headers.get("cache-control"), /no-store/);
-          assert.equal(response.headers.get("www-authenticate"), null);
-          const content = await response.text();
-          assert.ok(!/Private fixture|data:image\/jpeg;base64/.test(content), "GET must never return CV content");
-        }
+        await assertLockedResponse(await local(url));
+        await assertLockedResponse(await local(url, { headers: { Cookie: legacyCookie } }));
+
+        // Next.js 16 corrects missing or stale RSC cache keys before rendering.
+        const redirect = await local(url, { headers });
+        assert.equal(redirect.status, 307);
+        assert.equal(await redirect.text(), "");
+        const target = new URL(redirect.headers.get("location"), origin);
+        assert.equal(target.origin, origin);
+        assert.equal(target.pathname, "/cv");
+        assert.ok(target.searchParams.has("_rsc"));
+        const payload = await local(target.pathname + target.search, { headers });
+        assert.match(payload.headers.get("content-type"), /text\/x-component/);
+        await assertLockedResponse(payload);
       }
     }
 
@@ -218,6 +238,13 @@ test("private CV access and optional project fields in an isolated development s
     await page.getByRole("button", { name: "코드 복사" }).click();
     await page.getByRole("button", { name: "복사됨!" }).waitFor();
     assert.equal(await page.evaluate(() => window.copied.trim()), "const fixture = 42;");
+
+    const print = page.getByRole("button", { name: "인쇄" });
+    await print.waitFor();
+    await page.emulateMedia({ media: "print" });
+    assert.equal(await print.isVisible(), false);
+    assert.ok(await page.getByRole("article").isVisible());
+    await page.emulateMedia({ media: "screen" });
     await page.reload();
     await input.waitFor();
     await assertLocked();

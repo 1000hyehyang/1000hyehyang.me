@@ -155,7 +155,7 @@ export function PortfolioDetail({
                 src={frontmatter.images[0]}
                 alt={`${frontmatter.title} 썸네일`}
                 fill
-                priority
+                preload
                 sizes="(max-width: 1023px) calc(100vw - 2rem), 820px"
                 className="object-cover"
               />
