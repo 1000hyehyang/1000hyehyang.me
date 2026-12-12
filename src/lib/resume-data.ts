@@ -2,7 +2,7 @@ import type { ResumeEntry } from "@/types";
 
 export const EDUCATION_DATA: ResumeEntry[] = [
   {
-    period: "2022.03 - 2027.02",
+    period: "2022.03.02 - 2027.02.19 (졸업 예정)",
     title: "한국외국어대학교 서울캠퍼스",
     description: "EICC(영어통번역학과) & AI융합전공(Software&AI)",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/college.png",
@@ -10,14 +10,22 @@ export const EDUCATION_DATA: ResumeEntry[] = [
     url: "https://www.hufs.ac.kr/hufs/index.do",
     activities: [
       "GPA 4.06",
-      "2023 Fall Semester Teaching Assistant, Coding Zone"
+      "Coding Zone 조교 (2023.09.01 - 2023.12.21)"
     ]
+  },
+  {
+    period: "2018.03.02 - 2021.02.04",
+    title: "동화고등학교",
+    description: "",
+    logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/highschool.png",
+    logoAlt: "동화고등학교 로고",
+    url: "https://www.donghwa.hs.kr/"
   }
 ];
 
 export const ORGANIZATION_DATA: ResumeEntry[] = [
   {
-    period: "2025.09 - 2026.08.01",
+    period: "2025.09.23 - 2026.08.01",
     title: "GDG on Campus HUFS 7th Member",
     description: "Google Developer Group on Campus 7기 멤버",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/gdgoc.png",
@@ -32,7 +40,7 @@ export const ORGANIZATION_DATA: ResumeEntry[] = [
     ]
   },
   {
-    period: "2024.09 - 2026.02",
+    period: "2024.09.20 - 2026.02.20",
     title: "UMC 7th, 8th Design - 9th Spring Boot",
     description: "IT 연합 동아리 UMC 디자인 파트장 / 스프링부트 파트원",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/umc.png",
@@ -45,7 +53,7 @@ export const ORGANIZATION_DATA: ResumeEntry[] = [
     ]
   },
   {
-    period: "2025.01 - 2025.07",
+    period: "2025.01.15 - 2025.07.18",
     title: "프로그래머스 생성형 AI 활용 백엔드 데브코스 1기",
     description: "생성형 AI를 활용한 Spring Boot 백엔드 개발",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/programmers.png",
@@ -58,7 +66,7 @@ export const ORGANIZATION_DATA: ResumeEntry[] = [
     ]
   },
   {
-    period: "2024.03 - 2025.02",
+    period: "2024.03.05 - 2025.02.22",
     title: "XR-AI 연합 학회 XREAL 6th Developer",
     description: "Unity를 활용한 XR 콘텐츠 개발",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/xreal.png",
@@ -76,15 +84,15 @@ export const ORGANIZATION_DATA: ResumeEntry[] = [
 
 export const AWARDS_DATA: ResumeEntry[] = [
   {
-    period: "2026.01",
+    period: "2026.01.02",
     title: "2025 HUFS Better World 아이디어 공모전 우수상",
     description: "Slow Is OK! 시니어를 위한 슬로우 키오스크 | 팀장",
-    issuer: "한국외국어대학교",
+    issuer: "한국외국어대학교 교육혁신원",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/college.png",
     logoAlt: "HUFS 로고"
   },
   {
-    period: "2024.10",
+    period: "2024.10.18",
     title: "2024 메타버스 개발자 경진대회 우수상",
     description: "APOC을 활용한 KBO 구단 브랜딩 XR 웹 서비스 | 팀장",
     issuer: "(주)팜피",
@@ -92,8 +100,8 @@ export const AWARDS_DATA: ResumeEntry[] = [
     logoAlt: "APOC 로고"
   },
   {
-    period: "2024.07",
-    title: "2024 XREAL XR Hackathon 우수상",
+    period: "2024.07.07",
+    title: "2024 Summer XREAL XR Hackathon 우수상",
     description: "레시피 추천 VR 어시스턴트 ⌜요리보Go!⌟ | 클라이언트 개발",
     issuer: "XREAL",
     logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/xreal.png",
