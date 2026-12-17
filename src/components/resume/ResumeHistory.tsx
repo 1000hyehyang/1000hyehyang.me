@@ -2,8 +2,8 @@ import {
   AWARDS_DATA,
   DESIGN_CERTIFICATION_DATA,
   EDUCATION_DATA,
-  ETC_CERTIFICATION_DATA,
   IT_CERTIFICATION_DATA,
+  LANGUAGE_CERTIFICATION_DATA,
   ORGANIZATION_DATA,
 } from "@/lib/resume-data";
 import { CredentialGroup } from "./CredentialGroup";
@@ -26,7 +26,7 @@ export function ResumeHistory() {
         <div className="space-y-8">
           <CredentialGroup title="IT" items={IT_CERTIFICATION_DATA} />
           <CredentialGroup title="Design" items={DESIGN_CERTIFICATION_DATA} />
-          <CredentialGroup title="ETC" items={ETC_CERTIFICATION_DATA} />
+          <CredentialGroup title="Language" items={LANGUAGE_CERTIFICATION_DATA} />
         </div>
       </ResumeSection>
     </>

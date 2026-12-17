@@ -160,7 +160,17 @@ export const DESIGN_CERTIFICATION_DATA: ResumeEntry[] = [
   }
 ];
 
-export const ETC_CERTIFICATION_DATA: ResumeEntry[] = [
+export const LANGUAGE_CERTIFICATION_DATA: ResumeEntry[] = [
+  {
+    period: "2026.12.12",
+    title: "TOEIC Speaking AL",
+    issuer: "한국TOEIC위원회",
+    credentialLabel: "수험번호",
+    credentialNumber: "100091",
+    description: "",
+    logo: "https://eaalkymxyfskjojh.public.blob.vercel-storage.com/about/ybm.png",
+    logoAlt: "YBM 로고"
+  },
   {
     period: "2026.07.06",
     title: "상공회의소 한자 3급",

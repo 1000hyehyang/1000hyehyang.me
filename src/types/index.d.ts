@@ -49,6 +49,7 @@ export type ResumeEntry = {
   title: string;
   description: string;
   issuer?: string;
+  credentialLabel?: string;
   credentialNumber?: string;
   logo: string;
   logoAlt: string;

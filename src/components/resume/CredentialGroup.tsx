@@ -34,7 +34,7 @@ function CredentialCard({ item }: { item: ResumeEntry }) {
           )}
           {item.credentialNumber && (
             <>
-              <dt className="text-muted-foreground">자격번호</dt>
+              <dt className="text-muted-foreground">{item.credentialLabel ?? "자격번호"}</dt>
               <dd className="select-all text-right tabular-nums">{item.credentialNumber}</dd>
             </>
           )}
